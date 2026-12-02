@@ -196,7 +196,55 @@ html.lesson-open,html.lesson-open body { overflow:hidden; overscroll-behavior:no
 #lesson .side .lessonRetry img { width:clamp(20px,4dvh,34px); height:auto; }
 #lesson .side #lessonApple { font-size:clamp(11px,1.35vw,16px); }
 #lesson .side #check { margin-top:auto; min-height:clamp(34px,6dvh,56px); flex-shrink:0; }
-</style><style>.trialBack{position:fixed;top:.5rem;left:.5rem;z-index:10;padding:.6rem .85rem;border-radius:12px;background:white;color:#17384d}.coverCard{padding-top:3rem}</style></head>
+</style><style>.trialBack{position:fixed;top:.5rem;left:.5rem;z-index:10;padding:.6rem .85rem;border-radius:12px;background:white;color:#17384d}.coverCard{padding-top:3rem}</style><script id="icoa-kanji-analytics">
+(function(){
+  'use strict';
+  const id='G-7L62NP9ST4', key='icoaplus.analytics.preference.v1', grade=3;
+  const hosted=location.protocol==='https:' && location.hostname==='icoaplus.github.io';
+  let loaded=false, started=false, entered=false;
+  function allowed(){try{return hosted && (localStorage.getItem(key)||'allow')==='allow';}catch(e){return false;}}
+  function cleanLocation(){
+    const u=new URL(location.origin+location.pathname);
+    const q=new URLSearchParams(location.search);
+    const sources=['threads','note','instagram','icoaplus'];
+    const source=(q.get('utm_source')||'').toLowerCase();
+    if(sources.includes(source)){u.searchParams.set('utm_source',source);u.searchParams.set('utm_medium',source==='icoaplus'?'referral':'social');}
+    return u.href;
+  }
+  function referrer(){try{return document.referrer?new URL(document.referrer).origin+'/':'';}catch(e){return '';}}
+  function init(){
+    window['ga-disable-'+id]=!allowed();
+    if(!allowed())return false;
+    if(!loaded){
+      loaded=true; window.dataLayer=window.dataLayer||[];
+      window.gtag=function(){window.dataLayer.push(arguments);};
+      gtag('js',new Date());
+      gtag('config',id,{allow_google_signals:false,allow_ad_personalization_signals:false,send_page_view:false,page_location:cleanLocation(),page_referrer:referrer()});
+      const tag=document.createElement('script');tag.async=true;tag.src='https://www.googletagmanager.com/gtag/js?id='+id;document.head.appendChild(tag);
+    }
+    return true;
+  }
+  function event(name,g){
+    if(!init())return false;
+    const p={material_id:'kanji-puzzle-trial',page_location:cleanLocation(),page_referrer:referrer(),transport_type:'beacon'};
+    if(g)p.grade=String(g);
+    window.gtag('event',name,p);return true;
+  }
+  function entry(){
+    if(entered||!init())return;
+    entered=true;event('page_view',grade);
+    let fromTrial=false;try{const r=new URL(document.referrer);fromTrial=r.origin===location.origin&&r.pathname.startsWith('/kanji-puzzle-trial/');}catch(e){}
+    if(!grade||!fromTrial)event('app_open',grade);
+    if(grade)event('grade_open',grade);
+  }
+  window.icoaKanjiAnalytics={start:function(){started=event('learning_start',grade);},complete:function(){if(started){started=false;event('learning_complete',grade);}}};
+  window.addEventListener('storage',function(e){if(e.key===key||e.key===null){if(!allowed())started=false;window['ga-disable-'+id]=!allowed();entry();}});
+  window.addEventListener('pageshow',function(){if(!allowed())started=false;window['ga-disable-'+id]=!allowed();entry();});
+  entry();
+  if(!grade)document.addEventListener('click',function(e){const a=e.target.closest&&e.target.closest('a.cover');if(!a)return;const m=/^grade([123])\.html$/.exec(a.getAttribute('href')||'');if(m)event('grade_select',Number(m[1]));},true);
+})();
+</script>
+</head>
 <body>
 <section id="cover" class="screen cover"><a class="trialBack" href="index.html">学年をえらぶ</a><main class="coverCard"><h1>かんじパズル　３年生</h1><div class="coverArt" aria-label="大きく育った3年生の木"><img id="coverImage" alt="大きな木ときつねとカードのイラスト"></div><button id="coverStart" class="coverStart">はじめる</button></main></section>
 <section id="home" class="screen" hidden><div class="hero"><div class="card"><div class="homeTitle"><a href="index.html">← 学年をえらぶ</a><h1>かんじパズル　３年生</h1></div><div id="recordGrid" class="recordGrid"></div><div id="profileActions" class="profileActions"><button id="addProfile">記録を追加</button><button id="renameProfile">名前を変更</button><button id="eraseHomeRecord">記録を消去</button></div><form id="profileEditor" class="profileEntry" hidden><div id="avatarPicker" role="group" aria-label="キャラクター"></div><input id="profileNameInput" aria-label="名前" maxlength="20" placeholder="名前を入力" required><button class="primary" type="submit">保存</button><button id="cancelProfileEdit" type="button">キャンセル</button></form><div id="profileEraseConfirm" class="profileActions" hidden><span id="profileEraseMessage"></span><button id="confirmProfileErase">消去する</button><button id="cancelProfileErase">キャンセル</button></div><div id="methodGrid" class="methodGrid"></div><div id="summary" class="summary"></div></div></div></section>
@@ -475,7 +523,7 @@ function changePiecePool(mixed){
   selectedPiece=null;
   renderAll();
 }
-function begin(){pieceLimit=$('input[name=piecePool]:checked').value==='mixed'?Number($('#mixCount').value):0;mode=$('input[name=mode]:checked').value;reading=$('input[name=reading]:checked')?.value||'1';perPage=Number($('input[name=perPage]:checked').value);judge=$('input[name=judge]:checked').value;questions=selectedChars.filter(c=>DATA.questions[c]?.[reading]).map(c=>({...DATA.questions[c][reading],char:c}));lessonPages=groupLessonPages();states=questions.map(()=>({placed:{},strokes:[],done:false}));buildPieces();page=0;active=0;selectedPiece=null;lastPlacedPiece=null;hintShown=false;sessionSaved=false;setFeedback('');const month=$('#lessonMonth');month.hidden=!/^[0-9]+月/.test(selectionTitle) || !['A','B'].includes(currentMethod);month.textContent=month.hidden?'':selectionTitle;show('lesson');renderLesson()}
+function begin(){pieceLimit=$('input[name=piecePool]:checked').value==='mixed'?Number($('#mixCount').value):0;mode=$('input[name=mode]:checked').value;reading=$('input[name=reading]:checked')?.value||'1';perPage=Number($('input[name=perPage]:checked').value);judge=$('input[name=judge]:checked').value;questions=selectedChars.filter(c=>DATA.questions[c]?.[reading]).map(c=>({...DATA.questions[c][reading],char:c}));lessonPages=groupLessonPages();states=questions.map(()=>({placed:{},strokes:[],done:false}));buildPieces();page=0;active=0;selectedPiece=null;lastPlacedPiece=null;hintShown=false;sessionSaved=false;setFeedback('');const month=$('#lessonMonth');month.hidden=!/^[0-9]+月/.test(selectionTitle) || !['A','B'].includes(currentMethod);month.textContent=month.hidden?'':selectionTitle;show('lesson');renderLesson();if(questions.length)window.icoaKanjiAnalytics.start()}
 function isPending(state){return state && !state.done && !state.skipped}
 function conflictingQuestions(left,right){
   const shownText=question=>question.text.slice(0,question.index)+question.text.slice(question.index+1);
@@ -728,6 +776,7 @@ function advanceQuestion(qi,skipped,earned=false){
   if(first<0){
     saveAttempt();
     renderResult(earned);
+    window.icoaKanjiAnalytics.complete();
     return true;
   }
   const next=states.findIndex((state,index)=>index>qi && isPending(state));

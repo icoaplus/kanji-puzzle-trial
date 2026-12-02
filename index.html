@@ -25,7 +25,56 @@ a:focus-visible{outline:4px solid #227361;outline-offset:4px}
 footer{margin-top:.75rem;font-size:.9rem}
 @media(max-height:650px){main{padding:.75rem 1rem}.lead{margin:.1rem 0 .55rem}.cover{min-height:390px}.cover img{height:190px}footer{display:none}}
 </style>
+<script id="icoa-kanji-analytics">
+(function(){
+  'use strict';
+  const id='G-7L62NP9ST4', key='icoaplus.analytics.preference.v1', grade=0;
+  const hosted=location.protocol==='https:' && location.hostname==='icoaplus.github.io';
+  let loaded=false, started=false, entered=false;
+  function allowed(){try{return hosted && (localStorage.getItem(key)||'allow')==='allow';}catch(e){return false;}}
+  function cleanLocation(){
+    const u=new URL(location.origin+location.pathname);
+    const q=new URLSearchParams(location.search);
+    const sources=['threads','note','instagram','icoaplus'];
+    const source=(q.get('utm_source')||'').toLowerCase();
+    if(sources.includes(source)){u.searchParams.set('utm_source',source);u.searchParams.set('utm_medium',source==='icoaplus'?'referral':'social');}
+    return u.href;
+  }
+  function referrer(){try{return document.referrer?new URL(document.referrer).origin+'/':'';}catch(e){return '';}}
+  function init(){
+    window['ga-disable-'+id]=!allowed();
+    if(!allowed())return false;
+    if(!loaded){
+      loaded=true; window.dataLayer=window.dataLayer||[];
+      window.gtag=function(){window.dataLayer.push(arguments);};
+      gtag('js',new Date());
+      gtag('config',id,{allow_google_signals:false,allow_ad_personalization_signals:false,send_page_view:false,page_location:cleanLocation(),page_referrer:referrer()});
+      const tag=document.createElement('script');tag.async=true;tag.src='https://www.googletagmanager.com/gtag/js?id='+id;document.head.appendChild(tag);
+    }
+    return true;
+  }
+  function event(name,g){
+    if(!init())return false;
+    const p={material_id:'kanji-puzzle-trial',page_location:cleanLocation(),page_referrer:referrer(),transport_type:'beacon'};
+    if(g)p.grade=String(g);
+    window.gtag('event',name,p);return true;
+  }
+  function entry(){
+    if(entered||!init())return;
+    entered=true;event('page_view',grade);
+    let fromTrial=false;try{const r=new URL(document.referrer);fromTrial=r.origin===location.origin&&r.pathname.startsWith('/kanji-puzzle-trial/');}catch(e){}
+    if(!grade||!fromTrial)event('app_open',grade);
+    if(grade)event('grade_open',grade);
+  }
+  window.icoaKanjiAnalytics={start:function(){started=event('learning_start',grade);},complete:function(){if(started){started=false;event('learning_complete',grade);}}};
+  window.addEventListener('storage',function(e){if(e.key===key||e.key===null){if(!allowed())started=false;window['ga-disable-'+id]=!allowed();entry();}});
+  window.addEventListener('pageshow',function(){if(!allowed())started=false;window['ga-disable-'+id]=!allowed();entry();});
+  entry();
+  if(!grade)document.addEventListener('click',function(e){const a=e.target.closest&&e.target.closest('a.cover');if(!a)return;const m=/^grade([123])\.html$/.exec(a.getAttribute('href')||'');if(m)event('grade_select',Number(m[1]));},true);
+})();
+</script>
+
 <main><h1>かんじパズル</h1><p class="lead">おためし版　れんしゅうしたい学年の表紙をえらぼう。</p>
 <nav aria-label="学年"><a class="cover" href="grade1.html"><span class="bookTitle">かんじパズル</span><span class="gradeLabel">1ねんせい</span><img src="grade-1.webp" alt="1ねんせいの木" width="360" height="360"><small>おためし 10字／80字</small></a><a class="cover" href="grade2.html"><span class="bookTitle">かんじパズル</span><span class="gradeLabel">2年生</span><img src="grade-2.webp" alt="2年生の木" width="360" height="360"><small>おためし 10字／160字</small></a><a class="cover" href="grade3.html"><span class="bookTitle">かんじパズル</span><span class="gradeLabel">3年生</span><img src="grade-3.webp" alt="3年生の木" width="360" height="360"><small>おためし 10字／200字</small></a></nav>
-<footer>いこあプラス</footer></main>
+<footer>いこあプラス <small>｜<a href="../materials/#icoa-analytics-settings" target="_blank" rel="noopener">アクセス解析・計測停止の設定</a></small></footer></main>
 </html>
