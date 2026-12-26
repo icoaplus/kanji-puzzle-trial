@@ -2,13 +2,13 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>かんじパズル おためし版｜いこあプラス</title>
 <style>
 :root{--bg:#eaf5fb;--ink:#17384d;--dim:#537185;--blue:#087fa8;--line:#b9d5e4;--cream:#fffaf0;--green:#2e6b4f;--leaf:#76ad59;--orange:#e78435;--red:#ed3653}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;padding:0}
-body{font-family:"UD デジタル 教科書体 NP-R","UD Digi Kyokasho N-R","Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;color:var(--ink);background:linear-gradient(180deg,#f7fcff,#eaf7ee);min-height:100dvh;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+html,body{margin:0;padding:0;overscroll-behavior:none}
+body{font-family:"UD デジタル 教科書体 NP-R","UD Digi Kyokasho N-R","Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;color:var(--ink);background:linear-gradient(180deg,#f7fcff,#eaf7ee);min-height:100dvh;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 a{color:inherit}
 .wrap{max-width:880px;margin:0 auto;padding:10px 14px 28px}
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0 8px}
@@ -50,8 +50,8 @@ h1{font-size:clamp(30px,7vw,46px);margin:10px 0 4px;text-align:center;letter-spa
 .big-maru{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:min(58vw,260px);color:var(--red);font-weight:800;z-index:5;pointer-events:none;text-shadow:0 0 6px #fff}
 canvas.draw{position:absolute;inset:0;width:100%;height:100%;z-index:3;touch-action:none}
 .tray{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:640px;min-height:96px;background:rgba(255,255,255,.75);border:2px solid var(--line);border-radius:18px;padding:12px;width:100%}
-.part{background:#fff;border:2.5px solid var(--line);border-radius:14px;height:88px;min-width:64px;padding:6px;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none}
-.part img{max-height:100%;max-width:110px;object-fit:contain;pointer-events:none}
+.part{background:#fff;border:2.5px solid var(--line);border-radius:14px;min-height:64px;min-width:64px;padding:7px;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none}
+.part img{object-fit:fill;pointer-events:none;display:block}
 .part.sel{border-color:var(--orange);box-shadow:0 0 0 3px rgba(231,132,53,.35)}
 .part.used{opacity:.25;pointer-events:none}
 .choices{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:640px;width:100%}
@@ -67,8 +67,8 @@ canvas.draw{position:absolute;inset:0;width:100%;height:100%;z-index:3;touch-act
 .end-card{max-width:620px;margin:26px auto;background:#fff;border:3px solid var(--line);border-radius:24px;padding:30px 24px;text-align:center;line-height:1.8}
 .end-card .big{font-size:30px;font-weight:800}
 .drag-ghost{position:fixed;z-index:50;pointer-events:none;opacity:.92;transform:translate(-50%,-85%)}
-@media (min-width:701px){.masu{width:min(44vh,380px)}.part{height:104px}}
-@media (max-width:520px){.choices{gap:7px}.part{height:70px;min-width:54px}.tray{min-height:78px;padding:8px}.btn{padding:11px 18px;font-size:16.5px}.sentence{font-size:26px}}
+@media (min-width:701px){.masu{width:min(44vh,380px)}}
+@media (max-width:520px){.choices{gap:7px}.part{min-height:58px;min-width:56px}.tray{min-height:78px;padding:8px}.btn{padding:11px 18px;font-size:16.5px}.sentence{font-size:26px}}
 </style>
 </head>
 <body>
@@ -160,10 +160,20 @@ function renderStage(){
       d.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); if(judged)return; placed=placed.filter(x=>x!==p); renderStage(); });
       masu.appendChild(d);
     });
-    shuffle(it.parts.concat(it.distractors), grade*100+idx*7+3).forEach(p=>{
+    const allParts=it.parts.concat(it.distractors);
+    // 部品は本来の相対サイズ（ますに対する w/h）で表示する。
+    // 全体に同じ倍率だけ掛け、小さい部品を他と同等に拡大しない。
+    const masuPx=masu.clientWidth||320;
+    const capW=Math.min(150,masuPx*0.52), capH=(window.innerWidth<=520?88:104);
+    const maxPW=Math.max.apply(null,allParts.map(p=>p.w)), maxPH=Math.max.apply(null,allParts.map(p=>p.h));
+    const partScale=Math.min(1, capW/(maxPW*masuPx), capH/(maxPH*masuPx));
+    shuffle(allParts, grade*100+idx*7+3).forEach(p=>{
       const b=document.createElement('div');
       b.className='part'+(placed.some(x=>x.id===p.id)?' used':'')+(selectedPart===p.id?' sel':'');
-      b.innerHTML='<img src="'+p.img+'" alt="">'; b.dataset.pid=p.id;
+      const img=document.createElement('img'); img.src=p.img; img.alt='';
+      img.style.width=Math.max(14,p.w*masuPx*partScale)+'px';
+      img.style.height=Math.max(14,p.h*masuPx*partScale)+'px';
+      b.appendChild(img); b.dataset.pid=p.id;
       attachDrag(b,p); tray.appendChild(b);
     });
     controls.appendChild(btn(hintOn?'お手本をかくす':'お手本を見る','',()=>{hintOn=!hintOn;renderStage();}));
@@ -199,10 +209,11 @@ function attachDrag(el,p){
     e.preventDefault();
     const startX=e.clientX, startY=e.clientY; let moved=false, ghost=null;
     const move=ev=>{
+      ev.preventDefault();
       if(Math.hypot(ev.clientX-startX,ev.clientY-startY)>8) moved=true;
       if(moved){
         if(!ghost){ ghost=document.createElement('img'); ghost.className='drag-ghost'; ghost.src=p.img;
-          const r=el.getBoundingClientRect(); ghost.style.width=Math.min(150,r.width*1.4)+'px'; document.body.appendChild(ghost); }
+          const mw=$('#masu').clientWidth||320; ghost.style.width=(p.w*mw)+'px'; ghost.style.height=(p.h*mw)+'px'; document.body.appendChild(ghost); }
         ghost.style.left=ev.clientX+'px'; ghost.style.top=ev.clientY+'px';
       }
     };
@@ -258,7 +269,7 @@ function setupCanvas(cv){
   let drawing=false,last=null;
   const pos=e=>{ const b=cv.getBoundingClientRect(); return {x:e.clientX-b.left,y:e.clientY-b.top}; };
   cv.addEventListener('pointerdown',e=>{ e.preventDefault(); try{cv.setPointerCapture(e.pointerId);}catch(_){} drawing=true; last=pos(e); });
-  cv.addEventListener('pointermove',e=>{ if(!drawing)return; const p=pos(e); ctx.beginPath(); ctx.moveTo(last.x,last.y); ctx.lineTo(p.x,p.y); ctx.stroke(); last=p; });
+  cv.addEventListener('pointermove',e=>{ e.preventDefault(); if(!drawing)return; const p=pos(e); ctx.beginPath(); ctx.moveTo(last.x,last.y); ctx.lineTo(p.x,p.y); ctx.stroke(); last=p; });
   const stop=()=>{drawing=false;};
   cv.addEventListener('pointerup',stop); cv.addEventListener('pointercancel',stop);
 }
@@ -269,6 +280,19 @@ function restoreCanvas(dataUrl){
   img.src=dataUrl;
 }
 document.addEventListener('contextmenu',e=>{ if(e.target.closest('.masu,.tray')) e.preventDefault(); });
+// 書く・組み立てる操作中に指で画面がスクロール／ズームしないようにする
+['touchstart','touchmove'].forEach(type=>{
+  document.addEventListener(type,e=>{
+    if(e.target.closest && e.target.closest('.masu,.tray')) e.preventDefault();
+  },{passive:false});
+});
+document.addEventListener('gesturestart',e=>e.preventDefault());
+// 画面サイズが変わったら部品の相対サイズを保ったまま描き直す（組み立て中のみ）
+let resizeTimer=null;
+window.addEventListener('resize',()=>{
+  clearTimeout(resizeTimer);
+  resizeTimer=setTimeout(()=>{ if(grade && mode==='assemble' && !$('#lesson').classList.contains('hidden')) renderStage(); },150);
+});
 </script>
 </body>
 </html>
